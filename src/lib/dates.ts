@@ -6,6 +6,11 @@ export function localDate(d: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
+/** Día del negocio del instante dado: antes de la hora de cierre del día cuenta como el día anterior */
+export function businessDate(d: Date = new Date(), cutoffMin = 0): string {
+  return localDate(new Date(d.getTime() - cutoffMin * 60000));
+}
+
 export function addDays(date: string, n: number): string {
   const d = new Date(date + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
@@ -34,8 +39,9 @@ export function quincenaOf(date: string): { from: string; to: string } {
 }
 
 /** Devuelve el rango [from, to] (fechas locales inclusivas) */
-export function resolveRange(range: string | null, from?: string | null, to?: string | null): { from: string; to: string } {
-  const today = localDate();
+export function resolveRange(range: string | null, from?: string | null, to?: string | null, cutoffMin = 0): { from: string; to: string } {
+  // "Hoy" es el día del negocio: antes de la hora de cierre del día (p. ej. 06:00) sigue siendo el día anterior
+  const today = businessDate(new Date(), cutoffMin);
   switch (range) {
     case "ayer": {
       const y = addDays(today, -1);

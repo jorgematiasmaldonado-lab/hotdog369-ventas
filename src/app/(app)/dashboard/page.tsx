@@ -2,9 +2,9 @@
 import { useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
-import { Banknote, Landmark, CreditCard, UserRound, Ban, Receipt, TrendingUp, Clock, RefreshCw, AlertTriangle } from "lucide-react";
+import { Banknote, Landmark, CreditCard, UserRound, Ban, Receipt, TrendingUp, Clock, RefreshCw, AlertTriangle, ListTodo } from "lucide-react";
 import { useMe } from "@/components/me";
-import { NoAccess } from "@/components/app-shell";
+import { NoAccess, usePendingCount } from "@/components/app-shell";
 import { Card, Empty, Loading, PageTitle, Stat, cx } from "@/components/ui";
 import { RangePicker, type Range } from "@/components/range-picker";
 import { SalesBars, BarList, Delta } from "@/components/charts";
@@ -20,6 +20,7 @@ type D = {
   top: { name: string; qty: number; amount: number }[];
   openShifts: { id: number; opened_at: string; user_name: string; shift_type_name: string | null; total: number; count: number }[];
   fiadoPending: number;
+  cutoff_hour?: number;
   recent: { id: string; number: number; created_at: string; total: number; status: string; user_name: string; methods: string; detail: string }[];
 };
 
@@ -30,10 +31,11 @@ export default function Dashboard() {
   const showStock = mod("stock") && can("stock.ver", "stock.gestionar");
   const { data: stock } = useSWR<{ id: number; name: string; unit: string; quantity: number; min_quantity: number; low: boolean }[]>(showStock ? "/api/stock" : null, fetcher, { refreshInterval: 60000 });
   const lowStock = (stock ?? []).filter((i) => i.low);
+  const pend = usePendingCount();
   if (!can("dashboard.ver")) return <NoAccess />;
   const c = data?.current;
   const multiDay = data && data.from !== data.to;
-  const hours = data ? fillHours(data.hourly) : [];
+  const hours = data ? fillHours(data.hourly, data.cutoff_hour ?? 0) : [];
 
   return (
     <div>
@@ -52,6 +54,16 @@ export default function Dashboard() {
               <b>Stock bajo:</b>
               <span className="min-w-0 flex-1">{lowStock.slice(0, 6).map((i) => `${i.name} (${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(i.quantity)} ${i.unit})`).join(" · ")}{lowStock.length > 6 && ` y ${lowStock.length - 6} más`}</span>
               <span className="font-semibold underline">Ver stock</span>
+            </Link>
+          )}
+          {pend.count > 0 && (
+            <Link href="/pendientes" className="block rounded-2xl border border-primary/40 bg-primary/10 p-3 text-sm">
+              <div className="flex items-center gap-2">
+                <ListTodo className="size-5 shrink-0 text-primary" />
+                <b className="flex-1 text-primary">{pend.count} pendiente{pend.count === 1 ? "" : "s"} del local</b>
+                <span className="font-semibold text-primary underline">Ver y tildar</span>
+              </div>
+              <div className="mt-1 pl-7">{pend.items.map((i) => i.text).join(" · ")}{pend.count > pend.items.length && ` y ${pend.count - pend.items.length} más`}</div>
             </Link>
           )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -121,8 +133,13 @@ export default function Dashboard() {
   );
 }
 
-function fillHours(h: { hour: number; count: number; total: number }[]) {
+/** Horas con ventas, en orden desde la hora de cierre del día (las de la madrugada van al final) */
+function fillHours(h: { hour: number; count: number; total: number }[], cut = 0) {
   if (!h.length) return [];
-  const min = Math.min(...h.map((x) => x.hour)), max = Math.max(...h.map((x) => x.hour));
-  return Array.from({ length: max - min + 1 }, (_, i) => h.find((x) => x.hour === min + i) ?? { hour: min + i, count: 0, total: 0 });
+  const k = (hour: number) => (hour - cut + 24) % 24;
+  const min = Math.min(...h.map((x) => k(x.hour))), max = Math.max(...h.map((x) => k(x.hour)));
+  return Array.from({ length: max - min + 1 }, (_, i) => {
+    const hour = (min + i + cut) % 24;
+    return h.find((x) => x.hour === hour) ?? { hour, count: 0, total: 0 };
+  });
 }

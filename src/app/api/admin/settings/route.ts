@@ -2,6 +2,7 @@ import { sql } from "@/lib/db";
 import { route, body, ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { validCutoff } from "@/lib/business-day";
 
 const ALLOWED: Record<string, (v: unknown) => boolean> = {
   business_name: (v) => typeof v === "string" && v.trim().length > 0 && v.length <= 80,
@@ -11,6 +12,7 @@ const ALLOWED: Record<string, (v: unknown) => boolean> = {
   backup_reminder_days: (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 30,
   late_tolerance_min: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 180,
   unopened_alert_min: (v) => Number.isInteger(v) && (v as number) >= 5 && (v as number) <= 240,
+  day_cutoff: validCutoff, // "HH:MM" entre 00:00 y 10:00
 };
 
 export const PUT = route(async (req) => {

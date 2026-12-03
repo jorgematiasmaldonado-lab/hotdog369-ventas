@@ -8,6 +8,7 @@ import { NoAccess } from "@/components/app-shell";
 import { Button, Card, Field, Input, Loading, Modal, MoneyInput, Select, cx, useToast } from "@/components/ui";
 import { VoidModal } from "@/components/void-modal";
 import { StockCount } from "@/components/stock-count";
+import { TasksButton, type Task } from "@/components/tasks";
 import { CustomerPicker, type PickedCustomer } from "@/components/customer-picker";
 import { api, fetcher } from "@/lib/client/fetcher";
 import { cacheGet, cacheSet, CATALOG_KEY, SHIFT_KEY, submitSale, uuid, useOnline } from "@/lib/client/offline";
@@ -17,7 +18,7 @@ import { minutesSinceStart, fmtMinutes, localClock } from "@/lib/dates";
 import { surchargeFor, fmtPct } from "@/lib/surcharge";
 
 type CartLine = { product: Product; qty: number };
-type ShiftInfo = { blind?: boolean; shift: { id: number; opened_at: string; shift_type_name: string | null; opening_cash: number }; totals: { sales_count: number; sales_total?: number } } | null;
+type ShiftInfo = { blind?: boolean; shift: { id: number; opened_at: string; shift_type_name: string | null; opening_cash: number; tasks_note?: string | null }; totals: { sales_count: number; sales_total?: number }; tasks?: Task[] | null; tasks_note?: string | null } | null;
 type Opening = { next: number | null; editable: boolean; managed: boolean };
 type CurrentShift = { shift: ShiftInfo; stock_check?: { required: boolean; mode: string }; hours?: { enabled: boolean; clocked_in: boolean }; opening?: Opening };
 
@@ -139,6 +140,7 @@ export default function VenderPage() {
           </div>
           <div className="flex items-center gap-3 text-sm">
             <span><b className="tabular-nums">{shift.totals.sales_count}</b> ventas{shift.totals.sales_total != null && <> · <b className="tabular-nums text-brand-yellow">{ars(shift.totals.sales_total)}</b></>}</span>
+            <TasksButton shiftId={shift.shift.id} tasks={shift.tasks} note={shift.tasks_note ?? shift.shift.tasks_note ?? null} onChange={() => refreshShift()} />
             <Link href="/turno" className="rounded-lg bg-white/10 px-2.5 py-1 font-semibold hover:bg-white/20">Cerrar turno</Link>
           </div>
         </div>

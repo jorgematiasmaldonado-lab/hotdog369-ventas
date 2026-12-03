@@ -21,6 +21,9 @@ Desarrollado por **JMM Gestiones & Tecnología**.
 | **Control de stock** | Al abrir el turno el empleado cuenta "a ciegas"; se registran las diferencias y el stock queda corregido. Obligatorio, opcional o desactivado desde Configuración. |
 | **Horas del personal** | Fichar entrada y salida (también al abrir/cerrar el turno), francos, vacaciones, enfermedad, faltas y licencias, planilla por día, resumen por empleado y exportación CSV. |
 | **Avisos de stock bajo** | Aviso en el encabezado de todas las pantallas y notificación en el celular/PC (Web Push, sin servicios pagos) cuando un artículo cruza su mínimo. Se activa en cada equipo desde el Panel o Stock. En iPhone requiere la app agregada a la pantalla de inicio. |
+| **Tareas del turno** | El administrador carga tareas (para el próximo turno o un tipo de turno, para cualquier empleado o uno en particular, una vez o en todos los turnos). Al abrir el turno al empleado le aparece la ficha para ir tildando mientras vende (botón *Tareas 2/5*); queda la hora de cada tarea. Si al cerrar quedan tareas sin hacer, tiene que explicar por qué. Se ven en Turnos, en el reporte de cierre y en el WhatsApp. |
+| **Pendientes del local** | El personal anota lo que hace falta (un renglón por pendiente: comprar pan, preparar mayonesa…). Al administrador y al dueño les llega una notificación; los tildan (queda quién y cuándo) y pueden anotar una observación que ve el empleado. Número rojo en el menú y cuadro en el Panel. Los resueltos se ocultan a los 7 días. |
+| **Cierre del día** | Las ventas hasta las 06:00 (configurable) cuentan para el día anterior en Panel, Ventas y Reportes: un turno noche de 18 a 04 queda en un solo día. El arqueo de caja sigue siendo por turno. |
 | **Respaldo** | Descarga de un respaldo completo (.json.gz), restauración con confirmación y aviso a los administradores cada 3 días. |
 | **Administración** | Productos, precios (con historial), categorías, medios de pago, turnos, motivos de anulación, categorías de gasto, usuarios, roles y permisos, módulos activables, configuración y auditoría. |
 | **Tema** | Modo claro y oscuro (recuerda la elección en cada equipo). |
@@ -31,7 +34,7 @@ Desarrollado por **JMM Gestiones & Tecnología**.
 |---|---|
 | **Empleado** | Abrir/cerrar su turno, vender, registrar fiados y cobros, anular **sus** ventas del turno con motivo. |
 | **Administrador** | Todo: editar/anular cualquier venta, productos y precios, usuarios, gastos, caja, reportes, módulos y auditoría. |
-| **Dueño (solo lectura)** | Ver panel, ventas, turnos, fiados, gastos, reportes y auditoría. **No tiene ningún permiso de escritura** (lo valida el servidor, no solo la pantalla). |
+| **Dueño (solo lectura)** | Ver panel, ventas, turnos, fiados, gastos, reportes y auditoría. **No carga ni modifica nada** (lo valida el servidor, no solo la pantalla); la única excepción es *Pendientes del local: tildar y anotar*. |
 
 Los roles se editan desde *Administración → Roles y permisos*, y se pueden crear roles nuevos combinando permisos.
 
@@ -95,6 +98,9 @@ quedan ocultas (lo demás sigue funcionando).
   administrador. La llamada lleva una clave aleatoria guardada en la base (`settings.cron_secret`). Si la app cambia
   de dirección, editar la URL del archivo y volver a ejecutarlo. *Administración → Configuración* muestra si el
   control está funcionando.
+- `08_tareas_y_pendientes.sql`: tareas del turno (las carga el administrador) y pendientes del local (los anota el
+  personal; el administrador y el dueño los tildan). Agrega los permisos `tareas.gestionar`, `pendientes.pedir` y
+  `pendientes.gestionar`. Sin este archivo la app funciona igual, sin esas dos secciones.
 
 ### Respaldo y restauración
 *Administración → Respaldo* descarga todos los datos en un archivo `.json.gz`. Para restaurar desde la app el

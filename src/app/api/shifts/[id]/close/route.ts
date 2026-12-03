@@ -4,7 +4,7 @@ import { requireUser, can } from "@/lib/auth";
 import { clockOut, personalEnabled } from "@/lib/hours";
 import { shiftSummary } from "@/lib/shifts";
 import { audit } from "@/lib/audit";
-import { schemaOk } from "@/lib/schema";
+import { schemaOk, tasksOk } from "@/lib/schema";
 
 // Cerrar turno "a ciegas": el empleado declara lo que hay por cada medio de pago, sin ver lo esperado.
 // El administrador y el dueño comparan después lo declarado con lo que debería haber.
@@ -20,6 +20,15 @@ export const POST = route(async (req, { params }) => {
     if (s.status !== "abierto") throw new ApiError(409, "El turno ya está cerrado.");
     if (s.user_id !== user.id && !can(user, "ventas.editar")) throw new ApiError(403, "Solo podés cerrar tu propio turno.");
     const sum = (await shiftSummary(shiftId, tx))!;
+
+    // Tareas: si quedaron sin hacer, hay que explicar por qué
+    if (sum.tasks) {
+      const pending = sum.tasks.filter((t) => !t.done_at).length;
+      const tnote = b.tasks_note === undefined ? (s.tasks_note as string | null) : str(b.tasks_note, "observaciones de tareas", { required: false, max: 1000 });
+      if (pending && (!tnote || tnote.trim().length < 3))
+        throw new ApiError(400, `Quedan ${pending} tarea${pending === 1 ? "" : "s"} sin hacer: escribí en las observaciones de tareas por qué no se ${pending === 1 ? "pudo" : "pudieron"} hacer.`);
+      if (b.tasks_note !== undefined) await tx`UPDATE shifts SET tasks_note = ${tnote} WHERE id = ${shiftId}`;
+    }
 
     // Lo declarado: { <id medio de pago>: monto }. El efectivo es obligatorio; los demás medios son opcionales
     // (si no se informan, no figuran y no cuentan como faltante). Compatibilidad: "counted_cash" = efectivo.

@@ -2,18 +2,18 @@ import { sql, TZ } from "@/lib/db";
 import { route, body, str, num, ApiError } from "@/lib/api";
 import { requireUser, requireModule } from "@/lib/auth";
 import { audit } from "@/lib/audit";
-import { resolveRange } from "@/lib/dates";
+import { bizRange, bizDay } from "@/lib/business-day";
 
 export const GET = route(async (req) => {
   await requireUser("caja.gestionar", "turnos.ver_todos");
   await requireModule("caja");
   const u = new URL(req.url);
-  const { from, to } = resolveRange(u.searchParams.get("range") ?? "mes", u.searchParams.get("from"), u.searchParams.get("to"));
+  const { from, to, cutoff } = await bizRange(u.searchParams, "mes");
   return sql`
     SELECT cm.*, u.name AS user_name, su.name AS shift_user_name
     FROM cash_movements cm LEFT JOIN users u ON u.id = cm.user_id
     LEFT JOIN shifts s ON s.id = cm.shift_id LEFT JOIN users su ON su.id = s.user_id
-    WHERE (cm.created_at AT TIME ZONE ${TZ})::date BETWEEN ${from}::date AND ${to}::date
+    WHERE ${bizDay(sql`cm.created_at`, cutoff)} BETWEEN ${from}::date AND ${to}::date
     ORDER BY cm.created_at DESC`;
 });
 

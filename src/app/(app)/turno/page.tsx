@@ -8,6 +8,7 @@ import { useMe } from "@/components/me";
 import { NoAccess } from "@/components/app-shell";
 import { Button, Card, Field, Input, Loading, MoneyInput, PageTitle, Textarea, cx, useToast, Modal } from "@/components/ui";
 import { ShiftReport, type ShiftSummary } from "@/components/shift-report";
+import { TaskSheet, RequestBox, type Task } from "@/components/tasks";
 import { api, fetcher } from "@/lib/client/fetcher";
 import { ars, fmtTime } from "@/lib/format";
 
@@ -17,12 +18,14 @@ type Blind = {
   totals: { sales_count: number; voided_count: number };
   items: { product_name: string; category_name: string | null; qty: number }[];
   methods: { id: number; name: string; kind: string }[];
+  tasks?: Task[] | null;
+  tasks_note?: string | null;
 };
 type Current = { shift: ShiftSummary | Blind | null; hours?: { enabled: boolean; clocked_in: boolean } };
 const isBlind = (s: ShiftSummary | Blind): s is Blind => "blind" in s && s.blind === true;
 
 export default function TurnoPage() {
-  const { can, mod } = useMe();
+  const { can, mod, me } = useMe();
   const router = useRouter();
   const toast = useToast();
   const { data, mutate } = useSWR<Current>("/api/shifts/current", fetcher, { refreshInterval: 15000 });
@@ -66,6 +69,11 @@ export default function TurnoPage() {
   // Solo el efectivo es obligatorio
   const filled = cashMethods.length > 0 && cashMethods.every((m) => given(m.id));
   const fullDiff = blind ? null : cash - (s.expected_cash ?? 0);
+  // Tareas del turno: si quedan sin hacer, hay que explicar por qué antes de cerrar
+  const tasks = s.tasks ?? null;
+  const tasksNote = (blind ? s.tasks_note : (s.shift as { tasks_note?: string | null }).tasks_note) ?? null;
+  const tasksPending = tasks ? tasks.filter((t) => !t.done_at).length : 0;
+  const needNote = tasksPending > 0 && (tasksNote ?? "").trim().length < 3;
 
   const close = async () => {
     setClosing(true);
@@ -93,7 +101,15 @@ export default function TurnoPage() {
           <Button variant="secondary" onClick={() => setMov("retiro")}><ArrowUpCircle className="size-4 text-bad" />Retiro de caja</Button>
         </> : undefined} />
       <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
-        {blind ? <BlindInfo s={s} /> : <ShiftReport s={s} />}
+        <div className="min-w-0 space-y-4">
+          {tasks && tasks.length > 0 && (
+            <Card title="Tareas del turno">
+              <TaskSheet shiftId={s.shift.id} tasks={tasks} note={tasksNote} editable onChange={() => mutate()} />
+            </Card>
+          )}
+          {blind ? <BlindInfo s={s} /> : <ShiftReport s={s} hideTasks />}
+          {me?.tasks_ok && can("pendientes.pedir") && <Card title="Pendientes del local"><RequestBox /></Card>}
+        </div>
         <Card title="Cerrar turno · arqueo de caja">
           <div className="space-y-3">
             <p className="text-sm text-muted">Contá todo el efectivo que hay en la caja (incluida la caja inicial) y anotalo.</p>
@@ -126,7 +142,14 @@ export default function TurnoPage() {
             {data.hours?.clocked_in && (
               <label className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-3 font-semibold">Fichar mi salida al cerrar<input type="checkbox" className="size-5" checked={clockOut} onChange={(e) => setClockOut(e.target.checked)} /></label>
             )}
-            <Button size="lg" className="w-full" disabled={!filled} onClick={() => setConfirm(true)}>{filled ? "Cerrar turno" : "Anotá el efectivo en caja"}</Button>
+            {needNote && (
+              <div className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm">
+                Quedan <b>{tasksPending} tarea{tasksPending === 1 ? "" : "s"} sin hacer</b>. Antes de cerrar, escribí en <b>Observaciones de las tareas</b> por qué no se {tasksPending === 1 ? "pudo" : "pudieron"} hacer.
+              </div>
+            )}
+            <Button size="lg" className="w-full" disabled={!filled || needNote} onClick={() => setConfirm(true)}>
+              {!filled ? "Anotá el efectivo en caja" : needNote ? "Falta explicar las tareas" : "Cerrar turno"}
+            </Button>
           </div>
         </Card>
       </div>

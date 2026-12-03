@@ -17,6 +17,9 @@ Tu usuario es de **solo lectura**: podés ver todo pero no tenés botones para c
 - **Recargos**: en el Panel y en Reportes ves los **recargos cobrados** por QR y tarjetas (la comisión que se le cobró al cliente). El porcentaje de cada medio se cambia en *Administración → Catálogos → Medios de pago*.
 - **Avisos de turno**: si un turno no se abre a tiempo te llega una notificación al celular. En *Turnos* ves cuando alguien abrió tarde, a qué hora dice que llegó y el motivo.
 - **Horas**: horas fichadas por empleado, valor hora y **a cobrar** (horas × valor hora), por 1ª quincena, 2ª quincena, quincena anterior o mes.
+- **Pendientes del local**: lo que pide el personal (comprar pan, preparar mayonesa…). Te llega una notificación y lo ves con un número rojo en el menú y en el Panel. Tocá el cuadrado para marcarlo como resuelto y el ícono 💬 para dejar una nota (el empleado la ve). Es lo único que el dueño puede modificar.
+- **Tareas**: en *Turnos* ves *Tareas 4/5* en cada turno; en el detalle, cuáles se hicieron (✓ con la hora) y cuáles no (✗) con la explicación del empleado.
+- **Cierre del día**: las ventas de la madrugada (hasta las 06:00) cuentan para el día anterior, así el turno noche queda entero en un solo día.
 - **Fiados**: quién debe, cuánto y desde cuándo.
 - **Gastos**: compras de mercadería y otros gastos registrados.
 - **Modo oscuro**: botón 🌙/☀️ arriba a la derecha.

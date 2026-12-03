@@ -7,7 +7,8 @@ import { cx } from "./ui";
 export type ShiftSummary = {
   shift: { id: number; status: string; opened_at: string; closed_at: string | null; opening_cash: number; expected_cash: number | null; counted_cash: number | null; difference: number | null; notes: string | null; user_name: string; shift_type_name: string | null;
     opening_pending?: boolean; late_minutes?: number | null; arrived_at?: string | null; late_reason?: string | null; opening_confirmed?: boolean | null; opening_note?: string | null;
-    declared?: Record<string, number> | null; expected?: Record<string, number> | null; declared_total?: number | null; expected_total?: number | null };
+    declared?: Record<string, number> | null; expected?: Record<string, number> | null; declared_total?: number | null; expected_total?: number | null;
+    tasks_note?: string | null };
   totals: { sales_count: number; sales_total: number; voided_count: number; voided_total: number; surcharge_total?: number };
   byMethod: { id: number; name: string; kind: string; color: string; amount: number; surcharge?: number }[];
   collections: { id: number; name: string; kind: string; amount: number }[];
@@ -19,6 +20,7 @@ export type ShiftSummary = {
   expected?: { id: number; name: string; kind: string; amount: number }[];
   expected_total?: number;
   methods?: { id: number; name: string; kind: string }[];
+  tasks?: { id: number; text: string; done_at: string | null; done_by_name: string | null }[] | null;
 };
 
 export type ArqueoLine = { id: number; name: string; kind: string; expected: number; declared: number | null; diff: number | null };
@@ -47,7 +49,7 @@ export const diffText = (d: number) => (d === 0 ? "Sin diferencia" : `${d > 0 ? 
 export const diffTone = (d: number) => (d < 0 ? "text-bad" : d > 0 ? "text-warn" : "text-good");
 
 /** Reporte de cierre de turno: equivalente digital de la planilla en papel */
-export function ShiftReport({ s }: { s: ShiftSummary }) {
+export function ShiftReport({ s, hideTasks }: { s: ShiftSummary; hideTasks?: boolean }) {
   const sh = s.shift;
   const cats = [...new Set(s.items.map((i) => i.category_name ?? "Otros"))];
   const transfer = s.byMethod.filter((m) => m.kind === "transferencia").reduce((a, m) => a + m.amount, 0);
@@ -137,12 +139,38 @@ export function ShiftReport({ s }: { s: ShiftSummary }) {
         </div>
       )}
 
+      {!hideTasks && !!s.tasks?.length && <TasksReport s={s} />}
+
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Box label="Efectivo" value={ars(s.cashSales)} />
         <Box label="Transferencia" value={ars(transfer)} />
         <Box label={fiado ? "Otros / Fiado" : "Otros medios"} value={ars(others + fiado)} />
         <Box label="Total del turno" value={ars(s.totals.sales_total)} strong />
       </div>
+    </div>
+  );
+}
+
+/** Tareas del turno: ✓ hecha (con la hora) / ✗ sin hacer, y las observaciones del empleado */
+function TasksReport({ s }: { s: ShiftSummary }) {
+  const tasks = s.tasks ?? [];
+  const done = tasks.filter((t) => t.done_at).length;
+  return (
+    <div className="mt-4">
+      <div className="flex items-center justify-between border-b-2 border-brand-red py-1 font-bold uppercase">
+        <span>Tareas del turno</span>
+        <span className={cx("tabular-nums", done === tasks.length ? "text-good" : "text-warn")}>{done}/{tasks.length}</span>
+      </div>
+      <ul className="divide-y divide-border">
+        {tasks.map((t) => (
+          <li key={t.id} className="flex items-start gap-2 py-1">
+            <span className={cx("w-4 shrink-0 font-bold", t.done_at ? "text-good" : "text-bad")}>{t.done_at ? "✓" : "✗"}</span>
+            <span className={cx("flex-1", !t.done_at && "text-bad")}>{t.text}</span>
+            <span className="shrink-0 text-xs text-muted tabular-nums">{t.done_at ? fmtTime(t.done_at) : "sin hacer"}</span>
+          </li>
+        ))}
+      </ul>
+      {s.shift.tasks_note && <div className="mt-1 rounded-lg bg-surface-2 p-2 text-xs">Obs. de tareas: {s.shift.tasks_note}</div>}
     </div>
   );
 }
@@ -172,11 +200,20 @@ export function shiftWhatsappText(s: ShiftSummary) {
     s.totals.surcharge_total ? `Recargos cobrados: ${ars(s.totals.surcharge_total)}` : "",
     s.totals.voided_count ? `Anuladas: ${s.totals.voided_count} (${ars(s.totals.voided_total)})` : "",
     ...whatsArqueo(s),
+    ...whatsTasks(s),
     ``,
     `*Productos*`,
     ...s.items.map((i) => `${i.qty} × ${i.product_name}`),
   ];
   return lines.filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+}
+
+function whatsTasks(s: ShiftSummary) {
+  const t = s.tasks ?? [];
+  if (!t.length) return [];
+  return ["", `*Tareas: ${t.filter((x) => x.done_at).length}/${t.length}*`,
+    ...t.map((x) => `${x.done_at ? "✅" : "❌"} ${x.text}${x.done_at ? ` (${fmtTime(x.done_at)})` : ""}`),
+    s.shift.tasks_note ? `Obs.: ${s.shift.tasks_note}` : ""];
 }
 
 function whatsArqueo(s: ShiftSummary) {

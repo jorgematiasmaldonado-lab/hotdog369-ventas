@@ -18,7 +18,7 @@ DO $$
 DECLARE
   tablas text[] := ARRAY['sale_items','sale_payments','customer_movements','cash_movements','sales','shifts',
                          'customers','expenses','audit_log'];
-  extra  text[] := ARRAY['stock_movements','stock_count_lines','stock_counts','time_entries','time_off'];
+  extra  text[] := ARRAY['stock_movements','stock_count_lines','stock_counts','time_entries','time_off','shift_tasks','store_requests'];
   t text;
 BEGIN
   -- Las tablas de stock y horas se incluyen solo si la base ya las tiene

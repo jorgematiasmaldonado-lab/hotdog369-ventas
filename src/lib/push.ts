@@ -18,14 +18,14 @@ export async function vapidKeys(): Promise<{ publicKey: string; privateKey: stri
 type Payload = { title: string; body: string; url?: string; tag?: string };
 
 /** Envía una notificación a todos los equipos de los usuarios con alguno de esos permisos (o a un usuario). */
-export async function sendPush(payload: Payload, target: { perms?: Permission[]; userId?: number }) {
+export async function sendPush(payload: Payload, target: { perms?: Permission[]; userId?: number; exceptUserId?: number }) {
   try {
     const keys = await vapidKeys();
     webpush.setVapidDetails("mailto:avisos@hotdog369.app", keys.publicKey, keys.privateKey);
     const subs = target.userId
       ? await sql`SELECT ps.* FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id WHERE u.active AND ps.user_id = ${target.userId}`
       : await sql`SELECT ps.* FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id JOIN roles r ON r.id = u.role_id
-          WHERE u.active AND r.permissions && ${target.perms ?? []}::text[]`;
+          WHERE u.active AND r.permissions && ${target.perms ?? []}::text[] AND u.id <> ${target.exceptUserId ?? 0}`;
     let sent = 0;
     await Promise.all(subs.map(async (s) => {
       try {

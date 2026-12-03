@@ -1,11 +1,11 @@
 import { route } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { resolveRange } from "@/lib/dates";
+import { bizRange } from "@/lib/business-day";
 import { dashboard } from "@/lib/reports";
 
 export const GET = route(async (req) => {
   await requireUser("dashboard.ver");
   const u = new URL(req.url);
-  const { from, to } = resolveRange(u.searchParams.get("range"), u.searchParams.get("from"), u.searchParams.get("to"));
-  return dashboard(from, to);
+  const { from, to, cutoff } = await bizRange(u.searchParams, "hoy");
+  return dashboard(from, to, cutoff);
 });

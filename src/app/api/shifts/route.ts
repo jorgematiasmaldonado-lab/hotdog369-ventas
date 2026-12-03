@@ -2,30 +2,36 @@ import { sql } from "@/lib/db";
 import { route, body, num, str, ApiError } from "@/lib/api";
 import { requireUser, can } from "@/lib/auth";
 import { clockIn, personalEnabled } from "@/lib/hours";
-import { schemaOk } from "@/lib/schema";
+import { schemaOk, tasksOk } from "@/lib/schema";
+import { assignTasks } from "@/lib/tasks";
 import { getNextOpeningCash } from "@/lib/opening";
 import { audit } from "@/lib/audit";
-import { resolveRange, minutesSinceStart, hhmmToMin, localClock } from "@/lib/dates";
+import { minutesSinceStart, hhmmToMin, localClock } from "@/lib/dates";
+import { bizRange, bizDay } from "@/lib/business-day";
 import { TZ } from "@/lib/db";
 
 // Listado de turnos (todos para admin/dueño, propios para empleados)
 export const GET = route(async (req) => {
   const user = await requireUser("turnos.operar", "turnos.ver_todos");
   const u = new URL(req.url);
-  const { from, to } = resolveRange(u.searchParams.get("range") ?? "mes", u.searchParams.get("from"), u.searchParams.get("to"));
+  const { from, to, cutoff } = await bizRange(u.searchParams, "mes");
   const all = can(user, "turnos.ver_todos");
   const extra = (await schemaOk()) ? sql`s.opening_pending, s.declared_total, s.expected_total, s.late_minutes, s.arrived_at, s.late_reason,` : sql``;
+  const tasks = (await tasksOk())
+    ? sql`(SELECT count(*)::int FROM shift_tasks WHERE shift_id = s.id) AS tasks_total,
+          (SELECT count(*)::int FROM shift_tasks WHERE shift_id = s.id AND done_at IS NOT NULL) AS tasks_done, s.tasks_note,`
+    : sql``;
   const rows = await sql`
-    SELECT s.id, s.status, s.opened_at, s.closed_at, s.opening_cash, s.expected_cash, s.counted_cash, s.difference, s.notes, ${extra}
+    SELECT s.id, s.status, s.opened_at, s.closed_at, s.opening_cash, s.expected_cash, s.counted_cash, s.difference, s.notes, ${extra} ${tasks}
            u.name AS user_name, st.name AS shift_type_name,
            (SELECT COALESCE(sum(total),0) FROM sales WHERE shift_id = s.id AND status = 'confirmada') AS sales_total,
            (SELECT count(*)::int FROM sales WHERE shift_id = s.id AND status = 'confirmada') AS sales_count
     FROM shifts s JOIN users u ON u.id = s.user_id LEFT JOIN shift_types st ON st.id = s.shift_type_id
-    WHERE (s.opened_at AT TIME ZONE ${TZ})::date BETWEEN ${from}::date AND ${to}::date
+    WHERE ${bizDay(sql`s.opened_at`, cutoff)} BETWEEN ${from}::date AND ${to}::date
       ${all ? sql`` : sql`AND s.user_id = ${user.id}`}
     ORDER BY s.opened_at DESC LIMIT 300`;
   if (all) return rows;
-  return rows.map((r) => ({ id: r.id, status: r.status, opened_at: r.opened_at, closed_at: r.closed_at, user_name: r.user_name, shift_type_name: r.shift_type_name, sales_count: r.sales_count }));
+  return rows.map((r) => ({ id: r.id, status: r.status, opened_at: r.opened_at, closed_at: r.closed_at, user_name: r.user_name, shift_type_name: r.shift_type_name, sales_count: r.sales_count, tasks_total: r.tasks_total, tasks_done: r.tasks_done }));
 });
 
 // Abrir turno
@@ -72,6 +78,8 @@ export const POST = route(async (req) => {
     // El monto cargado por el administrador se usa una sola vez
     if (v2 && next !== null) await tx`DELETE FROM settings WHERE key = 'next_opening_cash'`;
     await audit(tx, user.id, "abrir", "turno", s.id, undefined, { opening_cash: opening, pendiente: pending, shift_type_id: typeId, tarde_min: late?.minutes }, (b.opening_note as string) || null);
+    // Tareas que puso el administrador para este turno
+    if (await tasksOk()) await assignTasks(tx, s as unknown as { id: number; shift_type_id: number | null; user_id: number });
     if (b.clock_in === true && can(user, "horas.fichar") && (await personalEnabled(tx))) await clockIn(tx, user.id, { shiftId: s.id, source: "turno" });
     return s;
   });

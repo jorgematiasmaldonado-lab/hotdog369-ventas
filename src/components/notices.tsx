@@ -20,11 +20,11 @@ export function AdminNotices() {
   }, []);
   if (!me) return null;
   const out: React.ReactNode[] = [];
-  if (me.schema_ok === false && can("config.gestionar")) {
+  if ((me.schema_ok === false || me.tasks_ok === false) && can("config.gestionar")) {
     out.push(
       <div key="schema" className="mb-3 flex items-start gap-3 rounded-2xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad no-print">
         <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-        <div><b>Falta actualizar la base de datos.</b> Ejecutá en Supabase (SQL Editor) el archivo de actualización más reciente de <code>db/supabase/</code>. Hasta entonces, algunas secciones nuevas no van a funcionar.</div>
+        <div><b>Falta actualizar la base de datos.</b> Ejecutá en Supabase (SQL Editor) {me.schema_ok === false ? <>el archivo de actualización más reciente de <code>db/supabase/</code></> : <>el archivo <code>08_tareas_y_pendientes.sql</code> de <code>db/supabase/</code></>}. Hasta entonces, algunas secciones nuevas (como {me.schema_ok === false ? "caja inicial y horarios" : "Tareas y Pendientes"}) no van a aparecer.</div>
       </div>,
     );
   }

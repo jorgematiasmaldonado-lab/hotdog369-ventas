@@ -4,7 +4,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ShoppingCart, LayoutDashboard, Receipt, Users, Wallet, BarChart3, Settings, Clock, LogOut, MoreHorizontal, WifiOff, RefreshCw, Info, AlertTriangle, Boxes, UserRoundCheck,
+  ShoppingCart, LayoutDashboard, Receipt, Users, Wallet, BarChart3, Settings, Clock, LogOut, MoreHorizontal, WifiOff, RefreshCw, Info, AlertTriangle, Boxes, UserRoundCheck, ListTodo, ClipboardList,
 } from "lucide-react";
 import { useMe } from "./me";
 import { ThemeToggle } from "./theme-toggle";
@@ -16,7 +16,7 @@ import { useOnline, useQueue, syncQueue, clearFailed } from "@/lib/client/offlin
 import { ars, fmtDateTime } from "@/lib/format";
 import type { Permission } from "@/lib/permissions";
 
-type NavItem = { href: string; label: string; icon: ReactNode; perms: Permission[]; module?: string };
+type NavItem = { href: string; label: string; icon: ReactNode; perms: Permission[]; module?: string; /** requiere la migración 008 */ tasks?: boolean };
 const NAV: NavItem[] = [
   { href: "/vender", label: "Vender", icon: <ShoppingCart className="size-5" />, perms: ["ventas.crear"] },
   { href: "/dashboard", label: "Panel", icon: <LayoutDashboard className="size-5" />, perms: ["dashboard.ver"] },
@@ -27,6 +27,8 @@ const NAV: NavItem[] = [
   { href: "/gastos", label: "Gastos", icon: <Wallet className="size-5" />, perms: ["gastos.ver", "gastos.gestionar"], module: "gastos" },
   { href: "/reportes", label: "Reportes", icon: <BarChart3 className="size-5" />, perms: ["reportes.ver"] },
   { href: "/turnos", label: "Turnos", icon: <Clock className="size-5" />, perms: ["turnos.ver_todos"] },
+  { href: "/pendientes", label: "Pendientes", icon: <ListTodo className="size-5" />, perms: ["pendientes.gestionar", "pendientes.pedir"], tasks: true },
+  { href: "/tareas", label: "Tareas", icon: <ClipboardList className="size-5" />, perms: ["tareas.gestionar"], tasks: true },
   { href: "/horas", label: "Horas", icon: <UserRoundCheck className="size-5" />, perms: ["horas.fichar", "horas.ver", "horas.gestionar"], module: "personal" },
   { href: "/admin", label: "Administración", icon: <Settings className="size-5" />, perms: ["productos.gestionar", "usuarios.gestionar", "config.gestionar", "auditoria.ver", "respaldo.gestionar"] },
 ];
@@ -79,6 +81,25 @@ function useLowStock() {
   return on ? data?.count ?? 0 : 0;
 }
 
+/** Pendientes del local sin resolver (para administrador y dueño) */
+export function usePendingCount() {
+  const { me, can } = useMe();
+  const on = !!me?.tasks_ok && can("pendientes.gestionar");
+  const { data } = useSWR<{ open: number; items: { id: number; text: string; created_at: string; created_by_name: string | null }[] }>(
+    on ? "/api/requests/count" : null, fetcher, { refreshInterval: 60000 });
+  return { count: on ? data?.open ?? 0 : 0, items: data?.items ?? [] };
+}
+
+function PendingPill({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <Link href="/pendientes" title={`${count} pendiente${count === 1 ? "" : "s"} del local`}
+      className="flex items-center gap-1 rounded-full bg-brand-red px-2.5 py-1.5 text-xs font-bold text-white ring-1 ring-white/30">
+      <ListTodo className="size-3.5" />{count}
+    </Link>
+  );
+}
+
 function LowStockPill({ count, className }: { count: number; className?: string }) {
   if (!count) return null;
   return (
@@ -92,6 +113,7 @@ function LowStockPill({ count, className }: { count: number; className?: string 
 export function AppShell({ children }: { children: ReactNode }) {
   const { me, can, mod } = useMe();
   const lowStock = useLowStock();
+  const pending = usePendingCount().count;
   const path = usePathname();
   const router = useRouter();
   const [more, setMore] = useState(false);
@@ -100,7 +122,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
 
-  const items = NAV.filter((n) => can(...n.perms) && (!n.module || mod(n.module)));
+  const items = NAV.filter((n) => can(...n.perms) && (!n.module || mod(n.module)) && (!n.tasks || !!me?.tasks_ok));
+  const badge = (href: string) => (href === "/pendientes" && pending > 0 ? pending : 0);
   const primary = items.slice(0, 4);
   const extra = items.slice(4);
   const isActive = (href: string) => path === href || path.startsWith(href + "/");
@@ -128,6 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 isActive(n.href) ? "bg-brand-red text-white" : "text-white/75 hover:bg-white/10 hover:text-white")}>
               {n.icon}<span className="flex-1">{n.label}</span>
               {n.href === "/stock" && lowStock > 0 && <span className="rounded-full bg-brand-yellow px-2 text-xs font-extrabold text-brand-black">{lowStock}</span>}
+              {badge(n.href) > 0 && <span className="rounded-full bg-white px-2 text-xs font-extrabold text-brand-red">{badge(n.href)}</span>}
             </Link>
           ))}
           <Link href="/acerca" className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold", isActive("/acerca") ? "bg-brand-red" : "text-white/60 hover:bg-white/10")}>
@@ -159,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-display text-lg tracking-wide">HOT DOG <span className="text-brand-yellow">369</span></span>
         </Link>
         <div className="flex items-center gap-1">
+          <PendingPill count={pending} />
           <LowStockPill count={lowStock} />
           <SyncBadge />
           <ThemeToggle />
@@ -177,12 +202,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           {primary.map((n) => (
             <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold",
               isActive(n.href) ? "text-primary" : "text-muted")}>
-              {n.icon}{n.label}
+              <span className="relative">{n.icon}{badge(n.href) > 0 && <span className="absolute -right-2.5 -top-1.5 rounded-full bg-brand-red px-1.5 text-[10px] font-extrabold text-white">{badge(n.href)}</span>}</span>{n.label}
             </Link>
           ))}
           <button onClick={() => setMore(true)} className={cx("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold",
             extra.some((n) => isActive(n.href)) ? "text-primary" : "text-muted")}>
-            <MoreHorizontal className="size-5" />Más
+            <span className="relative"><MoreHorizontal className="size-5" />{extra.some((n) => badge(n.href) > 0) && <span className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-brand-red" />}</span>Más
           </button>
         </div>
       </nav>
@@ -190,7 +215,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="grid grid-cols-2 gap-2">
           {[...extra, { href: "/acerca", label: "Acerca de", icon: <Info className="size-5" />, perms: [] }].map((n) => (
             <Link key={n.href} href={n.href} className="flex items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 py-3 font-semibold">
-              {n.icon}{n.label}
+              {n.icon}<span className="flex-1">{n.label}</span>
+              {badge(n.href) > 0 && <span className="rounded-full bg-brand-red px-2 text-xs font-extrabold text-white">{badge(n.href)}</span>}
             </Link>
           ))}
         </div>

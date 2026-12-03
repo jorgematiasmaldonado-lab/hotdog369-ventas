@@ -31,14 +31,21 @@ En **Últimas ventas del turno** tocá el ícono ⃠ de la venta, elegí el **mo
 La venta no se borra: queda marcada como *Anulada* con tu nombre, la hora y el motivo.
 Solo podés anular ventas tuyas del turno abierto; para otras, avisale al administrador.
 
-## 5. Sin internet
+## 5. Tareas del turno
+Si el administrador te dejó tareas, al abrir el turno te aparece la **ficha de tareas**. Cerrala con **Seguir vendiendo** y andá tildando cada tarea cuando la termines con el botón amarillo **Tareas 2/5** de arriba (también están en **Mi turno**). Si alguna no la pudiste hacer, escribí el motivo en **Observaciones**: sin eso no se puede cerrar el turno.
+
+## 6. Pendientes del local
+¿Falta pan, servilletas o hay que preparar mayonesa? En la ficha de tareas (o en **Mi turno** / **Pendientes**) escribí **un pendiente por renglón** y tocá **Enviar**. Le llega al administrador y al dueño. En **Lo que pediste** ves si ya lo resolvieron y lo que te anotaron.
+
+## 7. Sin internet
 Si se corta la conexión aparece el aviso **Sin conexión**. Podés seguir vendiendo: las ventas se guardan en el equipo y se envían solas cuando vuelve internet.
 
-## 6. Cerrar el turno
+## 8. Cerrar el turno
 1. Menú **Mi turno**.
 2. Contá **todo el efectivo que hay en la caja** (incluida la caja inicial) y anotalo: es obligatorio.
    Transferencia, Mercado Pago / QR, débito y crédito son **opcionales**: completalos solo si sabés el monto.
-3. **Cerrar turno**. El administrador revisa después si el arqueo coincide.
+3. Si quedaron tareas sin hacer, explicá por qué en las observaciones de las tareas.
+4. **Cerrar turno**. El administrador revisa después si el arqueo coincide.
 
-## 7. Mis horas
+## 9. Mis horas
 En **Horas** fichás entrada y salida, y ves tus horas de la semana, del mes y de la **quincena**, y cuánto llevás ganado según tu valor hora.

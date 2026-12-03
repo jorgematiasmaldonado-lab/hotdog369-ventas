@@ -11,7 +11,7 @@ import { fetcher, qs } from "@/lib/client/fetcher";
 import { ars, fmtDateTime, fmtTime } from "@/lib/format";
 import { fmtMinutes } from "@/lib/dates";
 
-type Row = { id: number; status: string; opened_at: string; closed_at: string | null; opening_cash: number; opening_pending?: boolean; late_minutes?: number | null; arrived_at?: string | null; late_reason?: string | null; declared_total?: number | null; expected_total?: number | null; expected_cash: number | null; counted_cash: number | null; difference: number | null; user_name: string; shift_type_name: string | null; sales_total: number; sales_count: number };
+type Row = { id: number; status: string; opened_at: string; closed_at: string | null; opening_cash: number; opening_pending?: boolean; late_minutes?: number | null; arrived_at?: string | null; late_reason?: string | null; declared_total?: number | null; expected_total?: number | null; expected_cash: number | null; counted_cash: number | null; difference: number | null; user_name: string; shift_type_name: string | null; sales_total: number; sales_count: number; tasks_total?: number; tasks_done?: number; tasks_note?: string | null };
 
 export default function TurnosPage() {
   const { can } = useMe();
@@ -31,13 +31,21 @@ export default function TurnosPage() {
             <Link key={s.id} href={`/turnos/${s.id}`} className="rounded-2xl border border-border bg-surface p-4 shadow-sm transition hover:border-primary">
               <div className="mb-2 flex items-center justify-between">
                 <div className="font-bold">{s.shift_type_name ?? "Turno"} · {s.user_name}</div>
-                <Badge tone={s.status === "abierto" ? "good" : "neutral"}>{s.status === "abierto" ? "Abierto" : "Cerrado"}</Badge>
+                <div className="flex items-center gap-1">
+                  {!!s.tasks_total && (
+                    <Badge tone={s.tasks_done === s.tasks_total ? "good" : s.status === "abierto" ? "accent" : "bad"}>Tareas {s.tasks_done}/{s.tasks_total}</Badge>
+                  )}
+                  <Badge tone={s.status === "abierto" ? "good" : "neutral"}>{s.status === "abierto" ? "Abierto" : "Cerrado"}</Badge>
+                </div>
               </div>
               <div className="text-xs text-muted">{fmtDateTime(s.opened_at)}{s.closed_at && ` → ${fmtDateTime(s.closed_at)}`}</div>
               {!!s.late_minutes && (
                 <div className="mt-2 rounded-lg bg-bad/10 px-2 py-1.5 text-xs text-bad">
                   <b>Abrió {fmtMinutes(s.late_minutes)} tarde</b>{s.arrived_at && ` · dice que llegó ${fmtTime(s.arrived_at)}`}{s.late_reason && ` · ${s.late_reason}`}
                 </div>
+              )}
+              {!!s.tasks_total && s.tasks_done! < s.tasks_total && s.tasks_note && (
+                <div className="mt-2 rounded-lg bg-surface-2 px-2 py-1.5 text-xs"><b>Tareas:</b> {s.tasks_note}</div>
               )}
               {s.opening_pending && (
                 <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-warn/10 px-2 py-1.5 text-xs font-semibold text-warn">

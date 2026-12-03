@@ -212,6 +212,7 @@ function Config() {
   const { me, reload } = useMe();
   const [f, setF] = useState({ business_name: String(me?.settings.business_name ?? "HOT DOG 369"), fiado_alert_days: Number(me?.settings.fiado_alert_days ?? 15), ticket_footer: String(me?.settings.ticket_footer ?? ""),
     stock_control_on_open: String(me?.settings.stock_control_on_open ?? "obligatorio"), backup_reminder_days: Number(me?.settings.backup_reminder_days ?? 3),
+    day_cutoff: String(me?.settings.day_cutoff ?? "06:00"),
     ...(me?.schema_ok ? { late_tolerance_min: Number(me?.settings.late_tolerance_min ?? 15), unopened_alert_min: Number(me?.settings.unopened_alert_min ?? 30) } : {}) });
   const lastRun = me?.settings.cron_last_run ? new Date(String(me.settings.cron_last_run)) : null;
   const cronOk = !!lastRun && Date.now() - lastRun.getTime() < 30 * 60000;
@@ -242,6 +243,13 @@ function Config() {
           </div>
           <p className="text-xs text-muted">Los horarios de cada turno se cargan en <b>Catálogos → Turnos</b>.</p>
         </>}
+        <Field label="Cierre del día" hint="Las ventas hasta esta hora cuentan para el día anterior en el Panel y los Reportes (ej: un turno noche de 18 a 04 queda todo en el mismo día). El arqueo de caja sigue siendo por turno.">
+          <Select value={f.day_cutoff} onChange={(e) => setF({ ...f, day_cutoff: e.target.value })}>
+            {["00:00", "01:00", "02:00", "03:00", "04:00", "05:00", "06:00", "07:00", "08:00", "09:00", "10:00"].map((h) => (
+              <option key={h} value={h}>{h === "00:00" ? "00:00 (medianoche)" : `${h} hs`}</option>
+            ))}
+          </Select>
+        </Field>
         <Field label="Recordar el respaldo cada… (días)"><Input type="number" min={1} max={30} value={f.backup_reminder_days} onChange={(e) => setF({ ...f, backup_reminder_days: Number(e.target.value) })} /></Field>
         <Button loading={loading} onClick={async () => {
           setLoading(true);
@@ -261,7 +269,7 @@ function Audit() {
     <Card title="Registro de auditoría" action={
       <Select className="h-9 w-44" value={entity} onChange={(e) => setEntity(e.target.value)}>
         <option value="">Todo</option>
-        {["venta", "turno", "products", "categories", "payment_methods", "usuario", "rol", "gasto", "fiado", "cliente", "movimiento_caja", "modulo", "configuracion"].map((x) => <option key={x}>{x}</option>)}
+        {["venta", "turno", "tarea", "tareas_turno", "pendiente", "products", "categories", "payment_methods", "usuario", "rol", "gasto", "fiado", "cliente", "movimiento_caja", "modulo", "configuracion"].map((x) => <option key={x}>{x}</option>)}
       </Select>}>
       {!data ? <Loading /> : !data.length ? <Empty>Sin registros.</Empty> : (
         <div className="-mx-4 divide-y divide-border text-sm">

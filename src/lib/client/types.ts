@@ -5,6 +5,8 @@ export type Me = {
   modules: Record<string, boolean>;
   settings: Record<string, unknown>;
   schema_ok?: boolean;
+  /** La base tiene las tablas de tareas y pendientes (migración 008) */
+  tasks_ok?: boolean;
 };
 
 export type Category = { id: number; name: string; color: string; sort: number };

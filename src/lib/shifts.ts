@@ -1,5 +1,6 @@
 import { sql, type Tx } from "./db";
-import { schemaOk } from "./schema";
+import { schemaOk, tasksOk } from "./schema";
+import { shiftTasks } from "./tasks";
 
 export async function shiftSummary(shiftId: number, db: Tx = sql) {
   const [shift] = await db`
@@ -60,7 +61,10 @@ export async function shiftSummary(shiftId: number, db: Tx = sql) {
     });
   const expected_total = expected.reduce((a, m) => a + m.amount, 0);
 
-  return { shift, totals, byMethod, collections, cash, items, cashSales, cashCollections, expected_cash, expected, expected_total, methods };
+  // Tareas del turno (null si la base todavía no tiene la migración 008)
+  const tasks = (await tasksOk()) ? await shiftTasks(shiftId, db) : null;
+
+  return { shift, totals, byMethod, collections, cash, items, cashSales, cashCollections, expected_cash, expected, expected_total, methods, tasks };
 }
 
 export type ShiftSummary = NonNullable<Awaited<ReturnType<typeof shiftSummary>>>;
@@ -77,5 +81,7 @@ export function blindSummary(s: ShiftSummary) {
     totals: { sales_count: s.totals.sales_count, voided_count: s.totals.voided_count },
     items: s.items.map((i) => ({ product_name: i.product_name, category_name: i.category_name, qty: i.qty })),
     methods: s.methods.map((m) => ({ id: m.id, name: m.name, kind: m.kind })),
+    tasks: s.tasks,
+    tasks_note: (sh.tasks_note as string | null) ?? null,
   };
 }

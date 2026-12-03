@@ -2,7 +2,8 @@
 -- HOT DOG 369 · Base de datos completa (estructura + datos iniciales)
 -- Para un proyecto NUEVO y vacío. Supabase → SQL Editor → pegar TODO → Run.
 -- Crea todas las tablas (ventas, stock, horas…), activa la seguridad (RLS) y
--- carga productos, medios de pago, roles, usuarios iniciales y los artículos del control de stock:
+-- carga productos, medios de pago, roles, usuarios iniciales y los artículos del control de stock
+-- (incluye tareas del turno y pendientes del local):
 --   admin / PIN 3690 · empleado / PIN 1111 · dueno / PIN 2222
 -- (cambiar los PIN desde Administración → Usuarios)
 -- =====================================================================
@@ -483,13 +484,76 @@ ALTER TABLE sale_payments ADD COLUMN IF NOT EXISTS surcharge numeric(12,2) NOT N
 ALTER TABLE sales ADD COLUMN IF NOT EXISTS surcharge_total numeric(12,2) NOT NULL DEFAULT 0;
 ALTER TABLE customer_movements ADD COLUMN IF NOT EXISTS surcharge numeric(12,2) NOT NULL DEFAULT 0;
 
+-- ---------- Tareas del turno y pendientes del local ----------
+-- HOT DOG 369 · Tareas del turno (las pone el administrador) y pendientes del local (los pide el personal).
+-- Idempotente: se puede ejecutar más de una vez.
+
+-- Tareas que carga el administrador. Se asignan al turno cuando se abre.
+--   shift_type_id NULL = el próximo turno que se abra (cualquiera); si no, solo ese tipo de turno
+--   user_id NULL       = cualquier empleado; si no, solo cuando abre ese empleado
+--   recurring          = se repite en cada turno que coincida; si no, se usa una sola vez (used_at)
+CREATE TABLE IF NOT EXISTS task_defs (
+  id            serial PRIMARY KEY,
+  text          text NOT NULL,
+  shift_type_id int REFERENCES shift_types(id) ON DELETE SET NULL,
+  user_id       int REFERENCES users(id) ON DELETE SET NULL,
+  recurring     boolean NOT NULL DEFAULT false,
+  active        boolean NOT NULL DEFAULT true,
+  used_at       timestamptz,
+  created_by    int REFERENCES users(id),
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+-- Tareas de cada turno (copia del texto: si después se edita la tarea, el turno conserva lo que tenía)
+CREATE TABLE IF NOT EXISTS shift_tasks (
+  id          serial PRIMARY KEY,
+  shift_id    int NOT NULL REFERENCES shifts(id) ON DELETE CASCADE,
+  task_def_id int REFERENCES task_defs(id) ON DELETE SET NULL,
+  text        text NOT NULL,
+  sort        int NOT NULL DEFAULT 0,
+  done_at     timestamptz,
+  done_by     int REFERENCES users(id)
+);
+CREATE INDEX IF NOT EXISTS shift_tasks_shift_idx ON shift_tasks (shift_id);
+
+-- Observaciones del empleado sobre las tareas del turno
+ALTER TABLE shifts ADD COLUMN IF NOT EXISTS tasks_note text;
+
+-- Pendientes del local: lo que pide el personal (comprar pan, preparar mayonesa…)
+CREATE TABLE IF NOT EXISTS store_requests (
+  id         serial PRIMARY KEY,
+  text       text NOT NULL,
+  created_by int REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  shift_id   int REFERENCES shifts(id) ON DELETE SET NULL,
+  done_at    timestamptz,
+  done_by    int REFERENCES users(id),
+  note       text,
+  note_by    int REFERENCES users(id),
+  note_at    timestamptz,
+  deleted    boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS store_requests_open_idx ON store_requests (created_at) WHERE NOT deleted;
+
+ALTER TABLE task_defs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shift_tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE store_requests ENABLE ROW LEVEL SECURITY;
+
+-- Permisos nuevos
+UPDATE roles SET permissions = permissions || ARRAY['tareas.gestionar']::text[]
+  WHERE key = 'admin' AND NOT ('tareas.gestionar' = ANY(permissions));
+UPDATE roles SET permissions = permissions || ARRAY['pendientes.gestionar']::text[]
+  WHERE key IN ('admin', 'dueno') AND NOT ('pendientes.gestionar' = ANY(permissions));
+UPDATE roles SET permissions = permissions || ARRAY['pendientes.pedir']::text[]
+  WHERE key IN ('admin', 'empleado') AND NOT ('pendientes.pedir' = ANY(permissions));
+
 -- ---------- Datos iniciales ----------
 
 INSERT INTO public.branches (id, name, active, created_at) VALUES (1, 'HOT DOG 369 - Local principal', true, '2026-11-25 15:52:15.551099+00') ON CONFLICT DO NOTHING;
 
-INSERT INTO public.roles (id, key, name, description, permissions, is_system, created_at) VALUES (1, 'admin', 'Administrador', 'Acceso total: edita, configura, reportes, gastos y caja.', '{ventas.crear,ventas.anular,ventas.ver_todas,ventas.editar,turnos.operar,turnos.ver_todos,fiados.gestionar,fiados.ver,caja.gestionar,gastos.gestionar,gastos.ver,dashboard.ver,reportes.ver,productos.gestionar,usuarios.gestionar,config.gestionar,auditoria.ver,stock.ver,stock.gestionar,stock.contar,horas.fichar,horas.ver,horas.gestionar,respaldo.gestionar}', true, '2026-11-25 15:52:15.551099+00') ON CONFLICT DO NOTHING;
-INSERT INTO public.roles (id, key, name, description, permissions, is_system, created_at) VALUES (2, 'empleado', 'Empleado', 'Registra ventas, fiados y puede anular sus ventas indicando el motivo.', '{ventas.crear,ventas.anular,turnos.operar,fiados.gestionar,fiados.ver,stock.contar,horas.fichar}', true, '2026-11-25 15:52:15.551099+00') ON CONFLICT DO NOTHING;
-INSERT INTO public.roles (id, key, name, description, permissions, is_system, created_at) VALUES (3, 'dueno', 'Dueño (solo lectura)', 'Ve ventas, reportes y movimientos. No puede cargar ni modificar nada.', '{ventas.ver_todas,turnos.ver_todos,fiados.ver,gastos.ver,dashboard.ver,reportes.ver,auditoria.ver,stock.ver,horas.ver}', true, '2026-11-25 15:52:15.551099+00') ON CONFLICT DO NOTHING;
+INSERT INTO public.roles (id, key, name, description, permissions, is_system, created_at) VALUES (1, 'admin', 'Administrador', 'Acceso total: edita, configura, reportes, gastos y caja.', '{ventas.crear,ventas.anular,ventas.ver_todas,ventas.editar,turnos.operar,turnos.ver_todos,fiados.gestionar,fiados.ver,caja.gestionar,gastos.gestionar,gastos.ver,dashboard.ver,reportes.ver,productos.gestionar,usuarios.gestionar,config.gestionar,auditoria.ver,stock.ver,stock.gestionar,stock.contar,horas.fichar,horas.ver,horas.gestionar,respaldo.gestionar,tareas.gestionar,pendientes.pedir,pendientes.gestionar}', true, '2026-11-25 15:52:15.551099+00') ON CONFLICT DO NOTHING;
+INSERT INTO public.roles (id, key, name, description, permissions, is_system, created_at) VALUES (2, 'empleado', 'Empleado', 'Registra ventas, fiados y puede anular sus ventas indicando el motivo.', '{ventas.crear,ventas.anular,turnos.operar,fiados.gestionar,fiados.ver,stock.contar,horas.fichar,pendientes.pedir}', true, '2026-11-25 15:52:15.551099+00') ON CONFLICT DO NOTHING;
+INSERT INTO public.roles (id, key, name, description, permissions, is_system, created_at) VALUES (3, 'dueno', 'Dueño (solo lectura)', 'Ve ventas, reportes y movimientos. Solo puede tildar y anotar los pendientes del local.', '{ventas.ver_todas,turnos.ver_todos,fiados.ver,gastos.ver,dashboard.ver,reportes.ver,auditoria.ver,stock.ver,horas.ver,pendientes.gestionar}', true, '2026-11-25 15:52:15.551099+00') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.users (id, name, username, pin_hash, role_id, branch_id, active, failed_attempts, locked_until, session_version, created_at, hourly_rate) VALUES (1, 'Administrador', 'admin', '$2b$10$wpFo.TU4obqlqfWDnkBIWeRssD0123NvsCReXOevCY.qLZPQBzOk.', 1, 1, true, 0, NULL, 1, '2026-11-25 15:52:15.551099+00', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO public.users (id, name, username, pin_hash, role_id, branch_id, active, failed_attempts, locked_until, session_version, created_at, hourly_rate) VALUES (2, 'Empleado de prueba', 'empleado', '$2b$10$bTJPE4fgPkGtBNh0SiSqg.UsN9mk3ZN7BEbUOkMiRRbDp9Pbnc7nC', 2, 1, true, 0, NULL, 1, '2026-11-25 15:52:15.551099+00', NULL) ON CONFLICT DO NOTHING;
@@ -574,6 +638,7 @@ INSERT INTO public.schema_migrations (name, applied_at) VALUES ('004_push.sql', 
 INSERT INTO public.schema_migrations (name, applied_at) VALUES ('005_caja_horas.sql', '2026-11-25 15:52:15.451639+00') ON CONFLICT DO NOTHING;
 INSERT INTO public.schema_migrations (name, applied_at) VALUES ('006_horarios.sql', '2026-11-25 15:52:15.45533+00') ON CONFLICT DO NOTHING;
 INSERT INTO public.schema_migrations (name, applied_at) VALUES ('007_recargos.sql', '2026-11-25 15:52:15.458997+00') ON CONFLICT DO NOTHING;
+INSERT INTO public.schema_migrations (name, applied_at) VALUES ('008_tareas.sql', '2026-12-03 03:00:00+00') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.void_reasons (id, label, sort, active) VALUES (1, 'Error de carga', 1, true) ON CONFLICT DO NOTHING;
 INSERT INTO public.void_reasons (id, label, sort, active) VALUES (2, 'Cliente se arrepintió', 2, true) ON CONFLICT DO NOTHING;

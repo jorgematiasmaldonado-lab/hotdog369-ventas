@@ -1,7 +1,7 @@
 import { sql, TZ } from "@/lib/db";
 import { route, ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { resolveRange } from "@/lib/dates";
+import { bizRange, bizDay } from "@/lib/business-day";
 import { reports } from "@/lib/reports";
 import { DAYS } from "@/lib/format";
 
@@ -21,7 +21,7 @@ export const GET = route(async (req) => {
   await requireUser("reportes.ver");
   const u = new URL(req.url);
   const section = u.searchParams.get("section") ?? "ventas";
-  const { from, to } = resolveRange(u.searchParams.get("range") ?? "mes", u.searchParams.get("from"), u.searchParams.get("to"));
+  const { from, to, cutoff } = await bizRange(u.searchParams, "mes");
   let out: string;
 
   if (section === "ventas") {
@@ -30,7 +30,7 @@ export const GET = route(async (req) => {
         (SELECT string_agg(si.qty || 'x ' || si.product_name, ', ') FROM sale_items si WHERE si.sale_id = s.id) AS items,
         (SELECT string_agg(pm.name || ' ' || sp.amount::int, ' + ') FROM sale_payments sp JOIN payment_methods pm ON pm.id = sp.payment_method_id WHERE sp.sale_id = s.id) AS payments
       FROM sales s JOIN users u ON u.id = s.user_id LEFT JOIN customers c ON c.id = s.customer_id
-      WHERE (s.created_at AT TIME ZONE ${TZ})::date BETWEEN ${from}::date AND ${to}::date ORDER BY s.created_at`;
+      WHERE ${bizDay(sql`s.created_at`, cutoff)} BETWEEN ${from}::date AND ${to}::date ORDER BY s.created_at`;
     out = csv(["N°", "Fecha y hora", "Estado", "Total", "Empleado", "Cliente (fiado)", "Productos", "Pagos", "Motivo anulación"],
       rows.map((r) => [r.number, dt(r.created_at), r.status, r.total, r.user_name, r.customer, r.items, r.payments, r.void_reason]));
   } else {

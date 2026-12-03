@@ -5,7 +5,7 @@ import { sql, TZ } from "@/lib/db";
 import { route, body, ApiError } from "@/lib/api";
 import { requireUser, can } from "@/lib/auth";
 import { createSale, type SaleInput } from "@/lib/sales";
-import { resolveRange } from "@/lib/dates";
+import { bizRange, bizDay } from "@/lib/business-day";
 
 export const POST = route(async (req) => {
   const user = await requireUser("ventas.crear");
@@ -37,8 +37,8 @@ export const GET = route(async (req) => {
     const shiftId = Number(u.searchParams.get("shift_id")) || null;
     if (shiftId) where = sql`s.shift_id = ${shiftId}`;
     else {
-      const { from, to } = resolveRange(u.searchParams.get("range") ?? "hoy", u.searchParams.get("from"), u.searchParams.get("to"));
-      where = sql`(s.created_at AT TIME ZONE ${TZ})::date BETWEEN ${from}::date AND ${to}::date`;
+      const { from, to, cutoff } = await bizRange(u.searchParams, "hoy");
+      where = sql`${bizDay(sql`s.created_at`, cutoff)} BETWEEN ${from}::date AND ${to}::date`;
     }
   }
 

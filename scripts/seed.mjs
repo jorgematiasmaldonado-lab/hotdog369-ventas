@@ -22,6 +22,7 @@ const ALL = [
   "caja.gestionar", "gastos.gestionar", "gastos.ver", "dashboard.ver", "reportes.ver",
   "productos.gestionar", "usuarios.gestionar", "config.gestionar", "auditoria.ver",
   "stock.ver", "stock.gestionar", "stock.contar", "horas.fichar", "horas.ver", "horas.gestionar", "respaldo.gestionar",
+  "tareas.gestionar", "pendientes.pedir", "pendientes.gestionar",
 ];
 
 await sql.begin(async (tx) => {
@@ -30,9 +31,9 @@ await sql.begin(async (tx) => {
   const roles = [
     { key: "admin", name: "Administrador", description: "Acceso total: edita, configura, reportes, gastos y caja.", permissions: ALL },
     { key: "empleado", name: "Empleado", description: "Registra ventas, fiados y puede anular sus ventas indicando el motivo.",
-      permissions: ["ventas.crear", "ventas.anular", "turnos.operar", "fiados.gestionar", "fiados.ver", "stock.contar", "horas.fichar"] },
-    { key: "dueno", name: "Dueño (solo lectura)", description: "Ve ventas, reportes y movimientos. No puede cargar ni modificar nada.",
-      permissions: ["ventas.ver_todas", "turnos.ver_todos", "fiados.ver", "gastos.ver", "dashboard.ver", "reportes.ver", "auditoria.ver", "stock.ver", "horas.ver"] },
+      permissions: ["ventas.crear", "ventas.anular", "turnos.operar", "fiados.gestionar", "fiados.ver", "stock.contar", "horas.fichar", "pendientes.pedir"] },
+    { key: "dueno", name: "Dueño (solo lectura)", description: "Ve ventas, reportes y movimientos. Solo puede tildar y anotar los pendientes del local.",
+      permissions: ["ventas.ver_todas", "turnos.ver_todos", "fiados.ver", "gastos.ver", "dashboard.ver", "reportes.ver", "auditoria.ver", "stock.ver", "horas.ver", "pendientes.gestionar"] },
   ];
   const roleIds = {};
   for (const r of roles) {

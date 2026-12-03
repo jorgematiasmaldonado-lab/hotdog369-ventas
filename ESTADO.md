@@ -5,21 +5,23 @@
 > Primera versión armada por Claude Code a partir del código y los commits. El porcentaje es una estimación: corregilo si no coincide.
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 30/11/2026
+**Última actualización:** 03/12/2026
 
 ## Descripción
 App para controlar las ventas de la panchería y cafetería HOT DOG 369: ventas, medios de pago, turnos con arqueo de caja, gastos, stock, reportes y panel en tiempo real para el dueño.
 
 ## Avance
-**80 %** · **Fase 4 — Caja, stock y recargos.**
+**85 %** · **Fase 5 — Tareas, pendientes y puesta en marcha.**
 
 ## Último trabajo hecho
-- Recargo por medio de pago: QR, débito y crédito.
-- Horario de turnos y aviso de apertura tarde.
-- Cierre a ciegas, caja inicial y stock por paquetes.
-- Avisos de stock bajo en el celular.
+- Tareas del turno: el administrador las carga y el empleado las tilda mientras vende.
+- Si quedan tareas sin hacer, el empleado tiene que explicar por qué al cerrar.
+- Pendientes del local: el personal anota lo que falta y el dueño y el administrador lo tildan.
+- Cierre del día a las seis de la mañana: el turno noche queda en un solo día en los reportes.
+- Se dejó de enviar al navegador la clave del control automático.
 
 ## Pendientes
+- [ ] Ejecutar en Supabase el archivo 08_tareas_y_pendientes.sql.
 - [ ] Probar un día completo de ventas en el local.
 - [ ] Borrar los datos de prueba antes de usarlo en serio.
 
@@ -27,4 +29,5 @@ App para controlar las ventas de la panchería y cafetería HOT DOG 369: ventas,
 - Sin problemas conocidos.
 
 ## Próximos pasos
+- Ejecutar el archivo 08 y cargar las primeras tareas.
 - Capacitar al personal y empezar a usarlo en el local.
