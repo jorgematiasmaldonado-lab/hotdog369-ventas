@@ -18,18 +18,18 @@ App para controlar las ventas de la panchería y cafetería HOT DOG 369: ventas,
 - Una consulta interna esperaba la misma conexión que tenía tomada la venta.
 - Se corrigió en ventas, apertura y cierre de turno, fichadas y cobro de fiados.
 - Si el servidor tarda más de veinte segundos, la venta se guarda o se reintenta sin duplicarse.
-- El arreglo está en una rama aparte, esperando el visto bueno para publicarlo.
+- El arreglo ya está publicado y se armó un informe para el cliente.
 
 ## Pendientes
 - [ ] Ejecutar en Supabase el archivo 08_tareas_y_pendientes.sql.
-- [ ] Publicar el arreglo de la app trabada (rama arreglo-ventas-trabadas).
+- [x] Publicar el arreglo de la app trabada.
 - [ ] Probar un día completo de ventas en el local.
 - [ ] Borrar los datos de prueba antes de usarlo en serio.
 
 ## Problemas conocidos
-- La app se puede trabar al vender hasta que se publique el arreglo.
+- Sin problemas conocidos.
 
 ## Próximos pasos
-- Publicar el arreglo de la app trabada.
+- Revisar los arqueos con faltante entre el 25/11 y el 05/12.
 - Ejecutar el archivo 08 y cargar las primeras tareas.
 - Capacitar al personal y empezar a usarlo en el local.
