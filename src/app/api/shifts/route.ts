@@ -79,7 +79,7 @@ export const POST = route(async (req) => {
     if (v2 && next !== null) await tx`DELETE FROM settings WHERE key = 'next_opening_cash'`;
     await audit(tx, user.id, "abrir", "turno", s.id, undefined, { opening_cash: opening, pendiente: pending, shift_type_id: typeId, tarde_min: late?.minutes }, (b.opening_note as string) || null);
     // Tareas que puso el administrador para este turno
-    if (await tasksOk()) await assignTasks(tx, s as unknown as { id: number; shift_type_id: number | null; user_id: number });
+    if (await tasksOk(tx)) await assignTasks(tx, s as unknown as { id: number; shift_type_id: number | null; user_id: number });
     if (b.clock_in === true && can(user, "horas.fichar") && (await personalEnabled(tx))) await clockIn(tx, user.id, { shiftId: s.id, source: "turno" });
     return s;
   });

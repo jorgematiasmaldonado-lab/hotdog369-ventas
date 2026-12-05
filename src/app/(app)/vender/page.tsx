@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import { Search, Minus, Plus, Trash2, ShoppingCart, ChevronUp, Clock, Ban, Banknote, Split, UserRound, CheckCircle2, WifiOff } from "lucide-react";
@@ -409,13 +409,15 @@ function Checkout({ open, onClose, cart, total, methods, shiftId, allowFiado, al
   const receivedN = Number(received || 0);
   const change = receivedN > 0 ? receivedN - cashTotal : null;
 
+  const retryId = useRef<string | null>(null);
   const send = async (payments: { payment_method_id: number; amount: number }[], extra: Record<string, unknown> = {}) => {
     if (busy) return;
     setBusy(true);
     const cashAmount = payments.filter((p) => p.payment_method_id === cash?.id).reduce((a, p) => a + p.amount + sc(cash, p.amount), 0);
     const charged = payments.reduce((a, p) => a + p.amount + sc(byId(p.payment_method_id), p.amount), 0);
+    // Si el intento anterior no tuvo respuesta, se reintenta con el mismo id (el servidor no la duplica)
     const input = {
-      id: uuid(),
+      id: (retryId.current ??= uuid()),
       shift_id: shiftId,
       items: cart.map((l) => ({ product_id: l.product.id, qty: l.qty })),
       payments,
@@ -424,9 +426,11 @@ function Checkout({ open, onClose, cart, total, methods, shiftId, allowFiado, al
     };
     try {
       const r = await submitSale(input, allowOffline);
+      retryId.current = null;
       onDone(r.queued ? { queued: true, total: charged, change: cashAmount > 0 && receivedN >= cashAmount ? receivedN - cashAmount : null }
         : { queued: false, number: r.number, total: r.charged ?? r.total, change: r.change });
     } catch (e) {
+      if (!(e as { retry?: boolean }).retry) retryId.current = null;
       onError((e as Error).message);
     } finally {
       setBusy(false);

@@ -46,7 +46,13 @@ export function cacheSet(key: string, v: unknown) {
 
 export type SubmitResult = { queued: true } | { queued: false; number: number; change: number | null; total: number; charged?: number };
 
-/** Envía la venta; si no hay conexión la guarda para enviarla después. */
+/** Si el servidor no responde en este tiempo, la venta no se queda esperando (se guarda o se reintenta) */
+const SALE_TIMEOUT_MS = 20_000;
+
+/**
+ * Envía la venta; si no hay conexión (o el servidor no responde a tiempo) la guarda para enviarla después.
+ * Cada venta tiene un id único: si se reenvía, el servidor no la duplica.
+ */
 export async function submitSale(input: Record<string, unknown>, allowOffline: boolean): Promise<SubmitResult> {
   try {
     const res = await fetch("/api/sales", {
@@ -54,6 +60,7 @@ export async function submitSale(input: Record<string, unknown>, allowOffline: b
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
       credentials: "same-origin",
+      signal: AbortSignal.timeout(SALE_TIMEOUT_MS),
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) {
@@ -63,7 +70,12 @@ export async function submitSale(input: Record<string, unknown>, allowOffline: b
     if (!res.ok) throw Object.assign(new Error(data.error ?? "Error al registrar la venta"), { http: true });
     return { queued: false, number: data.number, change: data.change ?? null, total: data.total };
   } catch (e) {
-    if ((e as { http?: boolean }).http || !allowOffline) throw e;
+    if ((e as { http?: boolean }).http) throw e;
+    if (!allowOffline) {
+      if ((e as Error).name === "TimeoutError")
+        throw Object.assign(new Error("El servidor tardó demasiado en responder. Tocá de nuevo para reintentar: la venta no se duplica."), { retry: true });
+      throw e;
+    }
     // error de red → guardar en la cola
     const q = read<Queued>(QUEUE_KEY);
     q.push({ input: { ...input, offline: true, created_at: new Date().toISOString() }, queued_at: new Date().toISOString() });

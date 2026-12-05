@@ -8,7 +8,7 @@ export async function shiftSummary(shiftId: number, db: Tx = sql) {
     FROM shifts s JOIN users u ON u.id = s.user_id LEFT JOIN shift_types st ON st.id = s.shift_type_id
     WHERE s.id = ${shiftId}`;
   if (!shift) return null;
-  const v2 = await schemaOk();
+  const v2 = await schemaOk(db);
   const spS = v2 ? db`sp.surcharge` : db`0`;
   const cmS = v2 ? db`cm.surcharge` : db`0`;
 
@@ -62,7 +62,7 @@ export async function shiftSummary(shiftId: number, db: Tx = sql) {
   const expected_total = expected.reduce((a, m) => a + m.amount, 0);
 
   // Tareas del turno (null si la base todavía no tiene la migración 008)
-  const tasks = (await tasksOk()) ? await shiftTasks(shiftId, db) : null;
+  const tasks = (await tasksOk(db)) ? await shiftTasks(shiftId, db) : null;
 
   return { shift, totals, byMethod, collections, cash, items, cashSales, cashCollections, expected_cash, expected, expected_total, methods, tasks };
 }

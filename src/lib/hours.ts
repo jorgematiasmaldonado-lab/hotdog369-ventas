@@ -19,7 +19,7 @@ export async function clockIn(tx: Tx, userId: number, opts: { shiftId?: number |
   const [open] = await tx`SELECT id FROM time_entries WHERE user_id = ${userId} AND clock_out IS NULL`;
   if (open) return null;
   // Se guarda el valor hora vigente: si después cambia, las horas ya trabajadas no se recalculan
-  const [e] = (await schemaOk())
+  const [e] = (await schemaOk(tx))
     ? await tx`INSERT INTO time_entries (user_id, clock_in, shift_id, source, created_by, hourly_rate)
         VALUES (${userId}, now(), ${opts.shiftId ?? null}, ${opts.source ?? "fichada"}, ${userId}, (SELECT hourly_rate FROM users WHERE id = ${userId})) RETURNING *`
     : await tx`INSERT INTO time_entries (user_id, clock_in, shift_id, source, created_by)

@@ -15,7 +15,7 @@ export const POST = route(async (req, { params }) => {
   const pmId = num(b.payment_method_id, "medio de pago", { int: true })!;
   const notes = str(b.notes, "nota", { required: false, max: 300 });
   return sql.begin(async (tx) => {
-    const v2 = await schemaOk();
+    const v2 = await schemaOk(tx);
     const [pm] = v2 ? await tx`SELECT kind, surcharge_pct FROM payment_methods WHERE id = ${pmId}` : await tx`SELECT kind, 0 AS surcharge_pct FROM payment_methods WHERE id = ${pmId}`;
     if (!pm || pm.kind === "fiado") throw new ApiError(400, "Medio de pago inválido para cobrar.");
     const [bal] = await tx`SELECT COALESCE(sum(CASE WHEN type='cargo' THEN amount ELSE -amount END),0) AS balance

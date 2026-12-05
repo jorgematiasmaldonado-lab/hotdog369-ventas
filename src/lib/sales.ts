@@ -47,7 +47,7 @@ async function buildLines(tx: Tx, items: SaleInput["items"], payments: SaleInput
   const total = lines.reduce((a, l) => a + l.subtotal, 0);
 
   const pmIds = [...new Set(payments.map((p) => Number(p.payment_method_id)))];
-  const v2 = await schemaOk();
+  const v2 = await schemaOk(tx);
   const pms = v2 ? await tx`SELECT id, name, kind, surcharge_pct FROM payment_methods WHERE id IN ${tx(pmIds)}`
     : await tx`SELECT id, name, kind, 0 AS surcharge_pct FROM payment_methods WHERE id IN ${tx(pmIds)}`;
   const pmMap = new Map(pms.map((p) => [p.id, p]));
@@ -198,7 +198,7 @@ export async function getSale(saleId: string, db: Tx = sql): Promise<Record<stri
     WHERE s.id = ${saleId}`;
   if (!s) return null;
   const items = await db`SELECT product_id, product_name, category_name, unit_price, qty, subtotal FROM sale_items WHERE sale_id = ${saleId} ORDER BY id`;
-  const payments = await db`SELECT sp.payment_method_id, pm.name, pm.kind, sp.amount, ${(await schemaOk()) ? db`sp.surcharge` : db`0::numeric AS surcharge`} FROM sale_payments sp
+  const payments = await db`SELECT sp.payment_method_id, pm.name, pm.kind, sp.amount, ${(await schemaOk(db)) ? db`sp.surcharge` : db`0::numeric AS surcharge`} FROM sale_payments sp
     JOIN payment_methods pm ON pm.id = sp.payment_method_id WHERE sp.sale_id = ${saleId} ORDER BY sp.id`;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return { ...(s as Record<string, any>), items, payments };
