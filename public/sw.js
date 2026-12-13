@@ -1,6 +1,6 @@
 // Service worker de HOT DOG 369: permite abrir la app sin conexión.
 // Las ventas sin conexión se guardan en el dispositivo (ver src/lib/offline.ts).
-const CACHE = "hd369-v2";
+const CACHE = "hd369-v3";
 const SHELL = ["/offline", "/icons/icon-192.png", "/brand/logo-hotdog369.png"];
 
 self.addEventListener("install", (e) => {

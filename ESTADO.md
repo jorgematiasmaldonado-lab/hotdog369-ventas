@@ -5,7 +5,7 @@
 > Primera versión armada por Claude Code a partir del código y los commits. El porcentaje es una estimación: corregilo si no coincide.
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 07/12/2026
+**Última actualización:** 13/12/2026
 
 ## Descripción
 App para controlar las ventas de la panchería y cafetería HOT DOG 369: ventas, medios de pago, turnos con arqueo de caja, gastos, stock, reportes y panel en tiempo real para el dueño.
@@ -14,11 +14,10 @@ App para controlar las ventas de la panchería y cafetería HOT DOG 369: ventas,
 **85 %** · **Fase 5 — Tareas, pendientes y puesta en marcha.**
 
 ## Último trabajo hecho
-- Se encontró por qué la app a veces se trababa al vender.
-- Una consulta interna esperaba la misma conexión que tenía tomada la venta.
-- Se corrigió en ventas, apertura y cierre de turno, fichadas y cobro de fiados.
-- Si el servidor tarda más de veinte segundos, la venta se guarda o se reintenta sin duplicarse.
-- El arreglo ya está publicado y se armó un informe para el cliente.
+- Se sumó el registro anónimo de uso para el Panel JMM: visitas, errores, dispositivo y horario.
+- No guarda datos personales: solo un código al azar por dispositivo.
+- Si no hay internet, la visita no se registra y la app funciona igual.
+- Versión de la app subida para que los celulares tomen el cambio.
 
 ## Pendientes
 - [ ] Actualizar sharp a 0.35.6: tiene 3 fallas altas. Solo se usa para generar los íconos.

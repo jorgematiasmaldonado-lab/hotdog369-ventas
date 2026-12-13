@@ -25,7 +25,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-dvh font-sans antialiased">{children}</body>
+      <body className="min-h-dvh font-sans antialiased">
+        {children}
+        {/* Panel JMM: registro anónimo de uso (visitas y errores) */}
+        <script src="/jmm-tracker.js" data-app="hotdog369-ventas" defer />
+      </body>
     </html>
   );
 }
