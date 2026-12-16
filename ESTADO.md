@@ -14,14 +14,16 @@ App para controlar las ventas de la panchería y cafetería HOT DOG 369: ventas,
 **85 %** · **Fase 5 — Tareas, pendientes y puesta en marcha.**
 
 ## Último trabajo hecho
-- Se corrigió un error de React en la pantalla Vender, el número 418.
-- El error aparecía porque la pantalla usaba los datos guardados antes de terminar de cargar.
-- Ahora los datos guardados se cargan un instante después, y sin conexión sigue funcionando igual.
-- El error se detectó gracias al registro de errores del Panel JMM.
+- Se actualizaron las librerías con fallas conocidas, en la rama claude/actualizar-librerias.
+- Next pasó a la 15.5.31 y sharp a la 0.35.6.
+- Se forzó postcss 8.5.35 en todo el proyecto, también dentro de Next.
+- npm audit da cero vulnerabilidades y el armado de producción termina bien.
+- Falta probar la vista previa de Vercel y pasarla a la rama principal.
 
 ## Pendientes
-- [ ] Actualizar sharp a 0.35.6: tiene 3 fallas altas. Solo se usa para generar los íconos.
-- [ ] Forzar postcss 8.5.33 dentro de Next con "overrides": Next 15.5.29 trae la 8.4.31, con 4 fallas.
+- [x] Actualizar sharp a 0.35.6.
+- [x] Forzar postcss 8.5.35 dentro de Next con "overrides".
+- [ ] Probar la vista previa de Vercel de la rama claude/actualizar-librerias y pasarla a la principal.
 - [ ] Ejecutar en Supabase el archivo 08_tareas_y_pendientes.sql.
 - [x] Publicar el arreglo de la app trabada.
 - [ ] Probar un día completo de ventas en el local.
@@ -31,6 +33,7 @@ App para controlar las ventas de la panchería y cafetería HOT DOG 369: ventas,
 - Sin problemas conocidos.
 
 ## Próximos pasos
+- Probar la vista previa de Vercel: entrar, vender, cerrar un turno. Si anda, pasar la rama a la principal.
 - Revisar los arqueos con faltante entre el 25/11 y el 05/12.
 - Ejecutar el archivo 08 y cargar las primeras tareas.
 - Capacitar al personal y empezar a usarlo en el local.
