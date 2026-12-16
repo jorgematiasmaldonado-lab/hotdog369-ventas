@@ -27,16 +27,23 @@ export default function VenderPage() {
   const online = useOnline();
   const toast = useToast();
 
-  const { data: catalog } = useSWR<Catalog>("/api/catalog", fetcher, {
-    fallbackData: typeof window !== "undefined" ? cacheGet<Catalog>(CATALOG_KEY) : undefined,
+  const { data: catalog, mutate: setCatalog } = useSWR<Catalog>("/api/catalog", fetcher, {
     onSuccess: (d) => cacheSet(CATALOG_KEY, d),
     revalidateOnFocus: true,
   });
   const { data: cur, mutate: refreshShift, error: shiftErr } = useSWR<CurrentShift>("/api/shifts/current", fetcher, {
-    fallbackData: typeof window !== "undefined" ? cacheGet<CurrentShift>(SHIFT_KEY) : undefined,
     onSuccess: (d) => cacheSet(SHIFT_KEY, d),
     refreshInterval: 15000,
   });
+  // Datos guardados para trabajar sin conexión: se cargan después de montar la pantalla.
+  // Si se usaran en el primer dibujo, no coincidiría con lo que arma el servidor (error de hidratación #418).
+  useEffect(() => {
+    const c = cacheGet<Catalog>(CATALOG_KEY);
+    if (c) setCatalog((actual) => actual ?? c, { revalidate: false });
+    const t = cacheGet<CurrentShift>(SHIFT_KEY);
+    if (t) refreshShift((actual) => actual ?? t, { revalidate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { data: recent, mutate: refreshRecent } = useSWR<{ sales: SaleRow[] }>("/api/sales?scope=turno&limit=30", fetcher, { refreshInterval: 15000 });
 
   const [cat, setCat] = useState<number | "all">("all");
